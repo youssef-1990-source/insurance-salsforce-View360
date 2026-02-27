@@ -1,0 +1,292 @@
+<template>
+    <div class="shell">
+
+        <!-- ═══ SEARCH BAR ═══ -->
+        <div class="search-bar">
+            <div class="search-inner">
+                <span class="search-icon">⌕</span>
+                <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Rechercher un client — nom, téléphone..."
+                    value={searchTerm}
+                    oninput={handleSearch}
+                />
+                <template if:true={isSearching}>
+                    <span class="spinner-sm"></span>
+                </template>
+            </div>
+
+            <template if:true={showResults}>
+                <div class="search-dropdown">
+                    <template for:each={searchResults} for:item="acc">
+                        <div key={acc.Id} class="search-item" onclick={selectClient} data-id={acc.Id}>
+                            <div class="search-item-avatar">{acc.initials}</div>
+                            <div class="search-item-info">
+                                <span class="search-item-name">{acc.Name}</span>
+                                <span class="search-item-meta">{acc.Phone}</span>
+                            </div>
+                            <span class="search-item-arrow">→</span>
+                        </div>
+                    </template>
+                    <template if:true={noResults}>
+                        <div class="search-empty">Aucun client trouvé</div>
+                    </template>
+                </div>
+            </template>
+        </div>
+
+        <!-- ═══ LOADING ═══ -->
+        <template if:true={isLoading}>
+            <div class="loading-state">
+                <div class="pulse-ring"></div>
+                <p>Chargement du dossier client...</p>
+            </div>
+        </template>
+
+        <!-- ═══ ERROR ═══ -->
+        <template if:true={hasError}>
+            <div class="error-banner">
+                <span class="error-icon">✕</span>
+                <span>{errorMessage}</span>
+            </div>
+        </template>
+
+        <!-- ═══ DASHBOARD 360° ═══ -->
+        <template if:true={data360}>
+
+            <!-- CLIENT HEADER -->
+            <div class="client-header">
+                <div class="client-avatar">
+                    <span>{clientInitials}</span>
+                </div>
+                <div class="client-info">
+                    <h1 class="client-name">{data360.client.Name}</h1>
+                    <div class="client-meta">
+                        <span class="badge badge--type">{data360.client.RecordType.Name}</span>
+                        <span class="client-detail">📞 {data360.client.Phone}</span>
+                        <span class="client-detail">📍 {data360.client.BillingCity}</span>
+                    </div>
+                </div>
+                <div class="kpi-strip">
+                    <div class="kpi-card">
+                        <span class="kpi-num">{data360.totalVehicles}</span>
+                        <span class="kpi-label">Véhicules</span>
+                    </div>
+                    <div class="kpi-divider"></div>
+                    <div class="kpi-card">
+                        <span class="kpi-num">{data360.totalContracts}</span>
+                        <span class="kpi-label">Contrats</span>
+                    </div>
+                    <div class="kpi-divider"></div>
+                    <div class="kpi-card">
+                        <span class="kpi-num">{totalValueFormatted}</span>
+                        <span class="kpi-label">Valeur Parc</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABS -->
+            <div class="tabs">
+                <button class={tabClassVehicles}  onclick={showVehicles}>Véhicules</button>
+                <button class={tabClassContracts} onclick={showContracts}>Contrats</button>
+                <button class={tabClassPolicies}  onclick={showPolicies}>Polices</button>
+                <button class={tabClassDriver}    onclick={showDriver}>Conducteur</button>
+            </div>
+
+            <!-- TAB: VEHICLES -->
+            <template if:true={isTabVehicles}>
+                <div class="tab-content animate-in">
+                    <template if:true={hasVehicles}>
+                        <div class="vehicle-grid">
+                            <template for:each={data360.vehicles} for:item="v">
+                                <div key={v.Id} class="vehicle-card">
+                                    <div class="vehicle-card-top">
+                                        <div class="vehicle-icon">🚗</div>
+                                        <div class="vehicle-header-info">
+                                            <span class="vehicle-name">{v.brandModel}</span>
+                                            <span class="vehicle-plate">{v.safePlate}</span>
+                                        </div>
+                                        <span class={v.isNewClass}>{v.isNewLabel}</span>
+                                    </div>
+                                    <div class="vehicle-specs">
+                                        <div class="spec-row">
+                                            <span class="spec-label">Carburant</span>
+                                            <span class="spec-val">{v.safeFuel}</span>
+                                        </div>
+                                        <div class="spec-row">
+                                            <span class="spec-label">Cylindrée</span>
+                                            <span class="spec-val">{v.safeCylinder}</span>
+                                        </div>
+                                        <div class="spec-row">
+                                            <span class="spec-label">Passagers</span>
+                                            <span class="spec-val">{v.safePassengers}</span>
+                                        </div>
+                                        <div class="spec-row">
+                                            <span class="spec-label">Usage</span>
+                                            <span class="spec-val">{v.safeUsage}</span>
+                                        </div>
+                                        <div class="spec-row">
+                                            <span class="spec-label">Couleur</span>
+                                            <span class="spec-val">{v.safeColor}</span>
+                                        </div>
+                                        <div class="spec-row">
+                                            <span class="spec-label">Mise en circ.</span>
+                                            <span class="spec-val">{v.safeDate}</span>
+                                        </div>
+                                    </div>
+                                    <div class="vehicle-card-footer">
+                                        <span class="vehicle-value-label">Valeur</span>
+                                        <span class="vehicle-value">{v.valueFormatted}</span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <template if:false={hasVehicles}>
+                        <div class="empty-state">
+                            <span class="empty-icon">🚗</span>
+                            <p>Aucun véhicule enregistré</p>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- TAB: CONTRACTS -->
+            <template if:true={isTabContracts}>
+                <div class="tab-content animate-in">
+                    <template if:true={hasContracts}>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>N° Contrat</th>
+                                        <th>Véhicule</th>
+                                        <th>Police</th>
+                                        <th>Conducteur</th>
+                                        <th>Prime</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={data360.contracts} for:item="c">
+                                        <tr key={c.Id} class="table-row">
+                                            <td class="td-bold">{c.Name}</td>
+                                            <td>{c.vehicleLabel}</td>
+                                            <td>{c.policyNumber}</td>
+                                            <td>{c.contactName}</td>
+                                            <td class="td-amount">{c.premiumFormatted}</td>
+                                            <td><span class={c.statusClass}>{c.Status__c}</span></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasContracts}>
+                        <div class="empty-state">
+                            <span class="empty-icon">📋</span>
+                            <p>Aucun contrat trouvé</p>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- TAB: POLICIES -->
+            <template if:true={isTabPolicies}>
+                <div class="tab-content animate-in">
+                    <template if:true={hasPolicies}>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>N° Police</th>
+                                        <th>Nom</th>
+                                        <th>Véhicule</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={data360.policies} for:item="p">
+                                        <tr key={p.Id} class="table-row">
+                                            <td class="td-bold">{p.policyNum}</td>
+                                            <td>{p.Name}</td>
+                                            <td>{p.vehicleName}</td>
+                                            <td><span class={p.statusClass}>{p.Status__c}</span></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasPolicies}>
+                        <div class="empty-state">
+                            <span class="empty-icon">📄</span>
+                            <p>Aucune police trouvée</p>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- TAB: DRIVER -->
+            <template if:true={isTabDriver}>
+                <div class="tab-content animate-in">
+                    <template if:true={data360.driver}>
+                        <div class="driver-card">
+                            <div class="driver-avatar">
+                                <span>{driverInitials}</span>
+                            </div>
+                            <div class="driver-details">
+                                <h2 class="driver-name">{data360.driver.FirstName} {data360.driver.LastName}</h2>
+                                <div class="driver-grid">
+                                    <div class="driver-field">
+                                        <span class="df-label">CIN / Identité</span>
+                                        <span class="df-val">{data360.driver.Identity_Card__c}</span>
+                                    </div>
+                                    <div class="driver-field">
+                                        <span class="df-label">Permis de conduire</span>
+                                        <span class="df-val">{data360.driver.Driver_License__c}</span>
+                                    </div>
+                                    <div class="driver-field">
+                                        <span class="df-label">Catégorie permis</span>
+                                        <span class="df-val">{data360.driver.Category_License__c}</span>
+                                    </div>
+                                    <div class="driver-field">
+                                        <span class="df-label">Ville</span>
+                                        <span class="df-val">{data360.driver.City__c}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template if:false={data360.driver}>
+                        <div class="empty-state">
+                            <span class="empty-icon">👤</span>
+                            <p>Aucun conducteur associé</p>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+        </template>
+
+        <!-- WELCOME STATE -->
+        <template if:false={data360}>
+            <template if:false={isLoading}>
+                <template if:false={hasError}>
+                    <div class="welcome-state">
+                        <div class="welcome-graphic">
+                            <div class="welcome-circle c1"></div>
+                            <div class="welcome-circle c2"></div>
+                            <div class="welcome-circle c3"></div>
+                            <span class="welcome-icon">360°</span>
+                        </div>
+                        <h2>Vue Agent 360°</h2>
+                        <p>Recherchez un client pour afficher son dossier complet</p>
+                    </div>
+                </template>
+            </template>
+        </template>
+
+    </div>
+</template>
